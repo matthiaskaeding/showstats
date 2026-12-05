@@ -1,3 +1,4 @@
+import re
 import sys
 
 import pandas as pd
@@ -14,6 +15,15 @@ MISSING = {
     "threshold_missing": [None] * 5 + list(range(15)),
     "mostly_missing": [None] * 16 + [1, 2, 3, 4],
 }
+
+
+def _has_right_aligned_cell(html, value):
+    # Great Tables may include accessibility attributes before the class.
+    pattern = (
+        r'<td\b[^>]*\bclass="[^"]*\bgt_right\b[^"]*"[^>]*>'
+        rf"\s*{re.escape(value)}\s*</td>"
+    )
+    return re.search(pattern, html) is not None
 
 
 @pytest.mark.parametrize(
@@ -38,10 +48,10 @@ def test_gt_output_supports_input_backends(frame, capsys):
     html = result.as_raw_html()
     assert "Numerical columns" in html
     assert "20 rows" in html
-    assert '<td class="gt_row gt_right">20</td>' in html
-    assert '<td class="gt_row gt_right">25</td>' in html
+    assert _has_right_aligned_cell(html, "20")
+    assert _has_right_aligned_cell(html, "25")
     assert 'style="font-weight: bold;' not in html
-    assert '<td class="gt_row gt_right">9.5</td>' in html
+    assert _has_right_aligned_cell(html, "9.5")
     assert 'gt_columns_bottom_border gt_right" rowspan="1"' in html
 
 
